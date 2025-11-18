@@ -1,0 +1,60 @@
+@model EmployeeManagementApp.Models.Payroll
+@{
+    ViewData["Title"] = "Payroll Details";
+}
+
+<h2><i class="bi bi-cash-stack"></i> Payroll Details</h2>
+<hr />
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.PayPeriodMonth) @Model.PayPeriodYear</h5>
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Employee</dt>
+            <dd class="col-sm-9">@(Model.Employee?.FirstName ?? "N/A") @(Model.Employee?.LastName ?? "")</dd>
+
+            <dt class="col-sm-3">Pay Period</dt>
+            <dd class="col-sm-9">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.PayPeriodMonth) @Model.PayPeriodYear</dd>
+
+            <dt class="col-sm-3">Base Salary</dt>
+            <dd class="col-sm-9">$@Model.BaseSalary.ToString("N2")</dd>
+
+            <dt class="col-sm-3">Bonus</dt>
+            <dd class="col-sm-9">$@Model.Bonus.ToString("N2")</dd>
+
+            <dt class="col-sm-3">Deductions</dt>
+            <dd class="col-sm-9">$@Model.Deductions.ToString("N2")</dd>
+
+            <dt class="col-sm-3">Net Pay</dt>
+            <dd class="col-sm-9"><strong class="text-success">$@Model.NetPay.ToString("N2")</strong></dd>
+
+            <dt class="col-sm-3">Payment Date</dt>
+            <dd class="col-sm-9">@(Model.PaymentDate?.ToString("MMMM dd, yyyy") ?? "Not paid")</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                <span class="badge bg-@(Model.Status == "Paid" ? "success" : "warning")">
+                    @Model.Status
+                </span>
+            </dd>
+
+            @if (!string.IsNullOrEmpty(Model.Notes))
+            {
+                <dt class="col-sm-3">Notes</dt>
+                <dd class="col-sm-9">@Model.Notes</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+        <i class="bi bi-pencil"></i> Edit
+    </a>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+</div>
+

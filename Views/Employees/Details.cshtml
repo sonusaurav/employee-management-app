@@ -1,0 +1,85 @@
+@model EmployeeManagementApp.Models.Employee
+@{
+    ViewData["Title"] = "Employee Details";
+}
+
+<h2><i class="bi bi-person-badge"></i> Employee Details</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                @{
+                    var detailFirstInitial = Model.FirstName.Length > 0 ? Model.FirstName[0].ToString().ToUpper() : "";
+                    var detailLastInitial = Model.LastName.Length > 0 ? Model.LastName[0].ToString().ToUpper() : "";
+                    var detailInitials = detailFirstInitial + detailLastInitial;
+                    var detailNameHash = (Model.FirstName + Model.LastName).GetHashCode();
+                    var detailColors = new[] { "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8", "#F7DC6F", "#BB8FCE", "#85C1E2", "#F8B739", "#52BE80", "#E74C3C", "#3498DB", "#9B59B6", "#1ABC9C", "#F39C12" };
+                    var detailAvatarColor = detailColors[Math.Abs(detailNameHash) % detailColors.Length];
+                }
+                <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3 text-white fw-bold" style="width: 200px; height: 200px; background-color: @detailAvatarColor; font-size: 4rem;">
+                    @detailInitials
+                </div>
+                <h4 class="card-title">@Model.FirstName @Model.LastName</h4>
+                <p class="text-muted">@Model.Position</p>
+                <span class="badge bg-@(Model.Status == "Active" ? "success" : "secondary") fs-6">@Model.Status</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Employee Information</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Email)</dt>
+                    <dd class="col-sm-8">@Html.DisplayFor(model => model.Email)</dd>
+
+                    <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Phone)</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.CountryCode) ? "" : Model.CountryCode + " ")@Model.Phone</dd>
+
+                    <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Department)</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.Department) ? "N/A" : Model.Department)</dd>
+
+                    <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Position)</dt>
+                    <dd class="col-sm-8">@Html.DisplayFor(model => model.Position)</dd>
+
+                    <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Salary)</dt>
+                    <dd class="col-sm-8">$@Model.Salary.ToString("N2")</dd>
+
+                    <dt class="col-sm-4">@Html.DisplayNameFor(model => model.HireDate)</dt>
+                    <dd class="col-sm-8">@Model.HireDate.ToString("MMMM dd, yyyy")</dd>
+
+                    @if (Model.DateOfBirth.HasValue)
+                    {
+                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.DateOfBirth)</dt>
+                        <dd class="col-sm-8">@Model.DateOfBirth.Value.ToString("MMMM dd, yyyy")</dd>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.Address))
+                    {
+                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Address)</dt>
+                        <dd class="col-sm-8">@Model.Address</dd>
+                    }
+
+                    <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Status)</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge bg-@(Model.Status == "Active" ? "success" : "secondary")">@Model.Status</span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+        <i class="bi bi-pencil"></i> Edit
+    </a>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+</div>
+

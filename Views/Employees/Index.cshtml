@@ -1,0 +1,378 @@
+@model IEnumerable<EmployeeManagementApp.Models.Employee>
+@{
+    ViewData["Title"] = "Employees";
+    var viewMode = ViewBag.ViewMode as string ?? "table";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-people"></i> Employees</h2>
+    <div>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-info me-2">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a asp-action="Create" class="btn btn-primary me-2">
+            <i class="bi bi-person-plus"></i> Add New Employee
+        </a>
+        <div class="btn-group">
+            <a asp-action="ExportCsv" class="btn btn-success">
+                <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+            </a>
+            <a asp-action="ExportPdf" class="btn btn-danger">
+                <i class="bi bi-file-pdf"></i> Export PDF
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle"></i> <strong>Error:</strong> @ViewBag.Error
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-funnel"></i> Search & Filter</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" id="searchForm">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">Search</label>
+                    <input type="text" name="search" class="form-control" value="@ViewBag.Search" placeholder="Name, Email, Position...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Department</label>
+                    <select name="department" class="form-select">
+                        <option value="">All Departments</option>
+                        @foreach (var dept in ViewBag.Departments as List<string> ?? new List<string>())
+                        {
+                            <option value="@dept" selected="@(ViewBag.Department == dept)">@dept</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Position</label>
+                    <select name="position" class="form-select">
+                        <option value="">All Positions</option>
+                        @foreach (var pos in ViewBag.Positions as List<string> ?? new List<string>())
+                        {
+                            <option value="@pos" selected="@(ViewBag.Position == pos)">@pos</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Min Salary</label>
+                    <input type="number" name="minSalary" class="form-control" value="@ViewBag.MinSalary" step="0.01">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Max Salary</label>
+                    <input type="number" name="maxSalary" class="form-control" value="@ViewBag.MaxSalary" step="0.01">
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All</option>
+                        <option value="Active" selected="@(ViewBag.Status == "Active")">Active</option>
+                        <option value="Inactive" selected="@(ViewBag.Status == "Inactive")">Inactive</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </a>
+                    <div class="btn-group float-end">
+                        <input type="radio" class="btn-check" name="viewMode" id="viewTable" value="table" @(viewMode == "table" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="viewTable">
+                            <i class="bi bi-table"></i> Table
+                        </label>
+                        <input type="radio" class="btn-check" name="viewMode" id="viewCards" value="cards" @(viewMode == "cards" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="viewCards">
+                            <i class="bi bi-grid"></i> Cards
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <form id="bulkForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAll()">
+                            <i class="bi bi-check-all"></i> Select All
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deselectAll()">
+                            <i class="bi bi-x-square"></i> Deselect All
+                        </button>
+                        <span class="ms-3" id="selectedCount">0 selected</span>
+                    </div>
+                    <div>
+                        <select id="bulkStatus" class="form-select form-select-sm d-inline-block" style="width: auto;">
+                            <option value="">Bulk Actions</option>
+                            <option value="Active">Set Status: Active</option>
+                            <option value="Inactive">Set Status: Inactive</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-warning" onclick="bulkUpdateStatus()">
+                            <i class="bi bi-arrow-repeat"></i> Update Status
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="bulkDelete()">
+                            <i class="bi bi-trash"></i> Delete Selected
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (viewMode == "table")
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th width="50"><input type="checkbox" id="selectAllCheckbox" onchange="toggleAll(this)"></th>
+                        <th>
+                            <a href="?sortBy=name&sortOrder=@(ViewBag.SortBy == "name" && ViewBag.SortOrder != "desc" ? "desc" : "asc")" class="text-white text-decoration-none">
+                                Name <i class="bi bi-arrow-@(ViewBag.SortBy == "name" && ViewBag.SortOrder == "desc" ? "down" : "up")"></i>
+                            </a>
+                        </th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>
+                            <a href="?sortBy=position&sortOrder=@(ViewBag.SortBy == "position" && ViewBag.SortOrder != "desc" ? "desc" : "asc")" class="text-white text-decoration-none">
+                                Position <i class="bi bi-arrow-@(ViewBag.SortBy == "position" && ViewBag.SortOrder == "desc" ? "down" : "up")"></i>
+                            </a>
+                        </th>
+                        <th>Department</th>
+                        <th>
+                            <a href="?sortBy=salary&sortOrder=@(ViewBag.SortBy == "salary" && ViewBag.SortOrder != "desc" ? "desc" : "asc")" class="text-white text-decoration-none">
+                                Salary <i class="bi bi-arrow-@(ViewBag.SortBy == "salary" && ViewBag.SortOrder == "desc" ? "down" : "up")"></i>
+                            </a>
+                        </th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><input type="checkbox" class="employee-checkbox" value="@item.Id" onchange="updateSelectedCount()"></td>
+                            <td>
+                                @{
+                                    var firstInitial = item.FirstName.Length > 0 ? item.FirstName[0].ToString().ToUpper() : "";
+                                    var lastInitial = item.LastName.Length > 0 ? item.LastName[0].ToString().ToUpper() : "";
+                                    var initials = firstInitial + lastInitial;
+                                    var nameHash = (item.FirstName + item.LastName).GetHashCode();
+                                    var colors = new[] { "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8", "#F7DC6F", "#BB8FCE", "#85C1E2", "#F8B739", "#52BE80", "#E74C3C", "#3498DB", "#9B59B6", "#1ABC9C", "#F39C12" };
+                                    var avatarColor = colors[Math.Abs(nameHash) % colors.Length];
+                                }
+                                <div class="rounded-circle d-inline-flex align-items-center justify-content-center me-2 text-white fw-bold" style="width: 32px; height: 32px; background-color: @avatarColor; font-size: 12px;">
+                                    @initials
+                                </div>
+                                <strong>@item.FirstName @item.LastName</strong>
+                            </td>
+                            <td>@item.Email</td>
+                            <td>@(string.IsNullOrEmpty(item.CountryCode) ? "" : item.CountryCode + " ")@item.Phone</td>
+                            <td>@item.Position</td>
+                            <td>@item.Department</td>
+                            <td>$@item.Salary.ToString("N2")</td>
+                            <td>
+                                <span class="badge bg-@(item.Status == "Active" ? "success" : "secondary")">@item.Status</span>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info" title="Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var item in Model)
+            {
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        @{
+                            var cardFirstInitial = item.FirstName.Length > 0 ? item.FirstName[0].ToString().ToUpper() : "";
+                            var cardLastInitial = item.LastName.Length > 0 ? item.LastName[0].ToString().ToUpper() : "";
+                            var cardInitials = cardFirstInitial + cardLastInitial;
+                            var cardNameHash = (item.FirstName + item.LastName).GetHashCode();
+                            var cardColors = new[] { "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8", "#F7DC6F", "#BB8FCE", "#85C1E2", "#F8B739", "#52BE80", "#E74C3C", "#3498DB", "#9B59B6", "#1ABC9C", "#F39C12" };
+                            var cardAvatarColor = cardColors[Math.Abs(cardNameHash) % cardColors.Length];
+                        }
+                        <div class="card-img-top text-white d-flex align-items-center justify-content-center" style="height: 200px; background-color: @cardAvatarColor; font-size: 4rem; font-weight: bold;">
+                            @cardInitials
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title mb-0">@item.FirstName @item.LastName</h5>
+                                <input type="checkbox" class="employee-checkbox" value="@item.Id" onchange="updateSelectedCount()">
+                            </div>
+                            <p class="text-muted mb-2"><i class="bi bi-briefcase"></i> @item.Position</p>
+                            <p class="text-muted mb-2"><i class="bi bi-building"></i> @item.Department</p>
+                            <p class="mb-2"><i class="bi bi-envelope"></i> @item.Email</p>
+                            <p class="mb-2"><i class="bi bi-telephone"></i> @(string.IsNullOrEmpty(item.CountryCode) ? "" : item.CountryCode + " ")@item.Phone</p>
+                            <p class="mb-2"><strong>Salary:</strong> $@item.Salary.ToString("N2")</p>
+                            <p class="mb-2">
+                                <span class="badge bg-@(item.Status == "Active" ? "success" : "secondary")">@item.Status</span>
+                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <div class="btn-group w-100" role="group">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">
+                                    <i class="bi bi-eye"></i> Details
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-trash"></i> Delete
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+else
+{
+    <div class="alert alert-info text-center">
+        <i class="bi bi-info-circle"></i> No employees found. <a asp-action="Create">Create your first employee</a>.
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function toggleAll(checkbox) {
+            const checkboxes = document.querySelectorAll('.employee-checkbox');
+            checkboxes.forEach(cb => cb.checked = checkbox.checked);
+            updateSelectedCount();
+        }
+
+        function selectAll() {
+            document.querySelectorAll('.employee-checkbox').forEach(cb => cb.checked = true);
+            document.getElementById('selectAllCheckbox').checked = true;
+            updateSelectedCount();
+        }
+
+        function deselectAll() {
+            document.querySelectorAll('.employee-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('selectAllCheckbox').checked = false;
+            updateSelectedCount();
+        }
+
+        function updateSelectedCount() {
+            const selected = document.querySelectorAll('.employee-checkbox:checked').length;
+            document.getElementById('selectedCount').textContent = selected + ' selected';
+        }
+
+        function getSelectedIds() {
+            return Array.from(document.querySelectorAll('.employee-checkbox:checked')).map(cb => cb.value);
+        }
+
+        function bulkDelete() {
+            const ids = getSelectedIds();
+            if (ids.length === 0) {
+                alert('Please select at least one employee.');
+                return;
+            }
+            if (confirm(`Are you sure you want to delete ${ids.length} employee(s)?`)) {
+                const form = document.getElementById('bulkForm');
+                const token = form.querySelector('input[name="__RequestVerificationToken"]');
+                form.innerHTML = '';
+                if (token) {
+                    form.appendChild(token);
+                }
+                const idsInput = document.createElement('input');
+                idsInput.type = 'hidden';
+                idsInput.name = 'selectedIds';
+                idsInput.value = ids.join(',');
+                form.appendChild(idsInput);
+                form.action = '@Url.Action("BulkDelete")';
+                form.submit();
+            }
+        }
+
+        function bulkUpdateStatus() {
+            const ids = getSelectedIds();
+            const status = document.getElementById('bulkStatus').value;
+            if (ids.length === 0) {
+                alert('Please select at least one employee.');
+                return;
+            }
+            if (!status) {
+                alert('Please select a status.');
+                return;
+            }
+            if (confirm(`Are you sure you want to update status of ${ids.length} employee(s) to ${status}?`)) {
+                const form = document.getElementById('bulkForm');
+                const token = form.querySelector('input[name="__RequestVerificationToken"]');
+                form.innerHTML = '';
+                if (token) {
+                    form.appendChild(token);
+                }
+                const idsInput = document.createElement('input');
+                idsInput.type = 'hidden';
+                idsInput.name = 'selectedIds';
+                idsInput.value = ids.join(',');
+                form.appendChild(idsInput);
+                const statusInput = document.createElement('input');
+                statusInput.type = 'hidden';
+                statusInput.name = 'status';
+                statusInput.value = status;
+                form.appendChild(statusInput);
+                form.action = '@Url.Action("BulkUpdateStatus")';
+                form.submit();
+            }
+        }
+
+        document.querySelectorAll('input[name="viewMode"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const form = document.getElementById('searchForm');
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'viewMode';
+                input.value = this.value;
+                form.appendChild(input);
+                form.submit();
+            });
+        });
+    </script>
+}

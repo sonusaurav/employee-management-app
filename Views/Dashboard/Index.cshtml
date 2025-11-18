@@ -1,0 +1,173 @@
+@model EmployeeManagementApp.Services.EmployeeStatistics
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
+    <a asp-controller="Employees" asp-action="Index" class="btn btn-primary">
+        <i class="bi bi-people"></i> View All Employees
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle"></i> @ViewBag.Error
+    </div>
+}
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-people"></i> Total Employees</h5>
+                <h2 class="mb-0">@Model.TotalEmployees</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-check-circle"></i> Active</h5>
+                <h2 class="mb-0">@Model.ActiveEmployees</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-x-circle"></i> Inactive</h5>
+                <h2 class="mb-0">@Model.InactiveEmployees</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-calendar-plus"></i> Recent Hires</h5>
+                <h2 class="mb-0">@Model.RecentHires</h2>
+                <small>Last 30 days</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-cash-stack"></i> Salary Statistics</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Average Salary:</strong> $@Model.AverageSalary.ToString("N2")</p>
+                <p><strong>Total Payroll:</strong> $@Model.TotalSalary.ToString("N2")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-building"></i> Employees by Department</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.EmployeesByDepartment.Any())
+                {
+                    <canvas id="departmentChart" height="200"></canvas>
+                }
+                else
+                {
+                    <p class="text-muted">No department data available</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-briefcase"></i> Employees by Position</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.EmployeesByPosition.Any())
+                {
+                    <ul class="list-group">
+                        @foreach (var item in Model.EmployeesByPosition.OrderByDescending(x => x.Value).Take(10))
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                @item.Key
+                                <span class="badge bg-primary rounded-pill">@item.Value</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No position data available</p>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Department Distribution</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.EmployeesByDepartment.Any())
+                {
+                    <ul class="list-group">
+                        @foreach (var item in Model.EmployeesByDepartment.OrderByDescending(x => x.Value))
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                @item.Key
+                                <span class="badge bg-warning rounded-pill">@item.Value</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No department data available</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        @if (Model.EmployeesByDepartment.Any())
+        {
+            <text>
+            const ctx = document.getElementById('departmentChart');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [@Html.Raw(string.Join(",", Model.EmployeesByDepartment.Keys.Select(d => $"'{d}'")))],
+                    datasets: [{
+                        label: 'Employees',
+                        data: [@string.Join(",", Model.EmployeesByDepartment.Values)],
+                        backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            </text>
+        }
+    </script>
+}
+

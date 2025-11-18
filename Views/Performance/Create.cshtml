@@ -1,0 +1,98 @@
+@model EmployeeManagementApp.Models.Performance
+@{
+    ViewData["Title"] = "Add Performance Review";
+}
+
+<h2><i class="bi bi-graph-up"></i> Add Performance Review</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-10">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="EmployeeId" class="form-label">Employee</label>
+                    <select asp-for="EmployeeId" class="form-select" required>
+                        <option value="">Select Employee</option>
+                        @if (ViewBag.Employees is IEnumerable<EmployeeManagementApp.Models.Employee> employees)
+                        {
+                            @foreach (var emp in employees)
+                            {
+                                <option value="@emp.Id">@emp.FirstName @emp.LastName - @emp.Email</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="EmployeeId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ReviewDate" class="form-label"></label>
+                    <input asp-for="ReviewDate" class="form-control" type="date" />
+                    <span asp-validation-for="ReviewDate" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ReviewPeriod" class="form-label"></label>
+                    <input asp-for="ReviewPeriod" class="form-control" placeholder="e.g., Q1 2024, January 2024" />
+                    <span asp-validation-for="ReviewPeriod" class="text-danger"></span>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="OverallRating" class="form-label"></label>
+                    <input asp-for="OverallRating" class="form-control" type="number" min="1" max="5" />
+                    <span asp-validation-for="OverallRating" class="text-danger"></span>
+                    <small class="form-text text-muted">Rating: 1-5</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="Draft">Draft</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Goals" class="form-label"></label>
+                <textarea asp-for="Goals" class="form-control" rows="3" placeholder="Employee goals and objectives"></textarea>
+                <span asp-validation-for="Goals" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Achievements" class="form-label"></label>
+                <textarea asp-for="Achievements" class="form-control" rows="3" placeholder="Key achievements and accomplishments"></textarea>
+                <span asp-validation-for="Achievements" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ManagerFeedback" class="form-label"></label>
+                <textarea asp-for="ManagerFeedback" class="form-control" rows="4" placeholder="Manager's feedback and comments"></textarea>
+                <span asp-validation-for="ManagerFeedback" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="EmployeeComments" class="form-label"></label>
+                <textarea asp-for="EmployeeComments" class="form-control" rows="4" placeholder="Employee's comments and response"></textarea>
+                <span asp-validation-for="EmployeeComments" class="text-danger"></span>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Save
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+

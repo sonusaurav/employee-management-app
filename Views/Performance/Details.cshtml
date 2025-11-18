@@ -1,0 +1,75 @@
+@model EmployeeManagementApp.Models.Performance
+@{
+    ViewData["Title"] = "Performance Review Details";
+}
+
+<h2><i class="bi bi-graph-up"></i> Performance Review Details</h2>
+<hr />
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">@Model.ReviewPeriod - @Model.ReviewDate.ToString("MMMM dd, yyyy")</h5>
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Employee</dt>
+            <dd class="col-sm-9">@(Model.Employee?.FirstName ?? "N/A") @(Model.Employee?.LastName ?? "")</dd>
+
+            <dt class="col-sm-3">Review Date</dt>
+            <dd class="col-sm-9">@Model.ReviewDate.ToString("MMMM dd, yyyy")</dd>
+
+            <dt class="col-sm-3">Review Period</dt>
+            <dd class="col-sm-9">@Model.ReviewPeriod</dd>
+
+            <dt class="col-sm-3">Overall Rating</dt>
+            <dd class="col-sm-9">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <i class="bi bi-star@(i <= Model.OverallRating ? "-fill text-warning" : "") fs-4"></i>
+                }
+                <span class="ms-2">(@Model.OverallRating/5)</span>
+            </dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                <span class="badge bg-@(Model.Status == "Completed" ? "success" : Model.Status == "Draft" ? "secondary" : "warning")">
+                    @Model.Status
+                </span>
+            </dd>
+
+            @if (!string.IsNullOrEmpty(Model.Goals))
+            {
+                <dt class="col-sm-3">Goals</dt>
+                <dd class="col-sm-9">@Model.Goals</dd>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Achievements))
+            {
+                <dt class="col-sm-3">Achievements</dt>
+                <dd class="col-sm-9">@Model.Achievements</dd>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ManagerFeedback))
+            {
+                <dt class="col-sm-3">Manager Feedback</dt>
+                <dd class="col-sm-9">@Model.ManagerFeedback</dd>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.EmployeeComments))
+            {
+                <dt class="col-sm-3">Employee Comments</dt>
+                <dd class="col-sm-9">@Model.EmployeeComments</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+        <i class="bi bi-pencil"></i> Edit
+    </a>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+</div>
+
